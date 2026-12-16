@@ -1,2 +1,19 @@
 ﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
 <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+
+<script>
+    // Резервные русские сообщения jQuery Validation.
+    // Срабатывают, только если серверный data-val-* атрибут
+    // почему-то отсутствует.
+    if (window.jQuery && jQuery.validator) {
+        jQuery.extend(jQuery.validator.messages, {
+            required: "Поле «{0}» обязательно для заполнения.",
+            number: "Поле «{0}» должно содержать число.",
+            min: "Значение поля «{0}» должно быть не меньше {1}.",
+            max: "Значение поля «{0}» должно быть не больше {1}.",
+            range: "Значение поля «{0}» должно быть в диапазоне от {1} до {2}.",
+            step: "Значение поля «{0}» должно быть кратно {1}.",
+            email: "Поле «{0}» должно содержать корректный email."
+        });
+    }
+</script>

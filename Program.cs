@@ -1,12 +1,22 @@
-
+using System.Globalization;
 using HeatExchangeWebApp.Data;
 using HeatExchangeWebApp.Services;
 using Microsoft.EntityFrameworkCore;
 
+var ruCulture = new CultureInfo("ru-RU");
+CultureInfo.DefaultThreadCurrentCulture = ruCulture;
+CultureInfo.DefaultThreadCurrentUICulture = ruCulture;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Регистрация MVC
-builder.Services.AddControllersWithViews();
+// Регистрация MVC + переопределение сообщения привязки модели
+builder.Services.AddControllersWithViews()
+    .AddMvcOptions(options =>
+    {
+        options.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(
+            _ => "Поле обязательно для заполнения."
+        );
+    });
 
 // Подключение базы данных SQLite
 builder.Services.AddDbContext<HeatExchangeDbContext>(options =>
@@ -40,14 +50,10 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseStaticFiles();
-
 app.UseRouting();
-
 app.UseAuthorization();
 
-// Настройка маршрута MVC
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}"
