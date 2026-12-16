@@ -1,0 +1,330 @@
+﻿@model HeatExchangeResult
+
+@using System.Text.Json
+
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-label">
+                Температура материала на выходе
+            </div>
+            <div class="metric-value">
+                @Model.MaterialOutletTemperature.ToString("F2") °C
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-label">
+                Температура газа на выходе
+            </div>
+            <div class="metric-value">
+                @Model.GasOutletTemperature.ToString("F2") °C
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-label">
+                Отношение теплоёмкостей m
+            </div>
+            <div class="metric-value">
+                @Model.CapacityRatio.ToString("F4")
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="metric-card">
+            <div class="metric-label">
+                Относительная высота Y₀
+            </div>
+            <div class="metric-value">
+                @Model.RelativeLayerHeight.ToString("F4")
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="card shadow-sm mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">Расчётные параметры</h5>
+    </div>
+
+    <div class="card-body">
+
+        <table class="table table-bordered">
+
+            <tbody>
+
+                <tr>
+                    <th>Площадь сечения аппарата S, м²</th>
+                    <td>@Model.SectionArea.ToString("F4")</td>
+                </tr>
+
+                <tr>
+                    <th>Водяной эквивалент материала Wм, кВт/К</th>
+                    <td>@Model.MaterialWaterEquivalent.ToString("F4")</td>
+                </tr>
+
+                <tr>
+                    <th>Водяной эквивалент газа Wг, кВт/К</th>
+                    <td>@Model.GasWaterEquivalent.ToString("F4")</td>
+                </tr>
+
+                <tr>
+                    <th>Знаменатель аналитического решения</th>
+                    <td>@Model.Denominator.ToString("F6")</td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<div class="card shadow-sm mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">
+            Температурное поле по высоте слоя
+        </h5>
+    </div>
+
+    <div class="card-body">
+
+        <div class="table-responsive">
+
+            <table class="table table-striped table-bordered">
+
+                <thead>
+                    <tr>
+                        <th>y, м</th>
+                        <th>Y</th>
+                        <th>ϑ</th>
+                        <th>θ</th>
+                        <th>t, °C</th>
+                        <th>T, °C</th>
+                        <th>ΔT, °C</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    @foreach (var point in Model.Points)
+                    {
+                        <tr>
+                            <td>@point.Y.ToString("F2")</td>
+                            <td>@point.RelativeHeight.ToString("F4")</td>
+                            <td>@point.RelativeMaterialTemperature.ToString("F4")</td>
+                            <td>@point.RelativeGasTemperature.ToString("F4")</td>
+                            <td>@point.MaterialTemperature.ToString("F2")</td>
+                            <td>@point.GasTemperature.ToString("F2")</td>
+                            <td>@point.TemperatureDifference.ToString("F2")</td>
+                        </tr>
+                    }
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="card shadow-sm mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">
+            Распределение температуры материала и газа
+        </h5>
+    </div>
+
+    <div class="card-body">
+        <canvas id="temperatureChart"></canvas>
+    </div>
+
+</div>
+
+<div class="card shadow-sm mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">
+            Изменение разности температур
+        </h5>
+    </div>
+
+    <div class="card-body">
+        <canvas id="differenceChart"></canvas>
+    </div>
+
+</div>
+
+<div class="card shadow-sm mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">Проверка теплового баланса</h5>
+    </div>
+
+    <div class="card-body">
+
+        <table class="table table-bordered">
+
+            <tr>
+                <th>Теплота, воспринятая материалом Qм, кВт</th>
+                <td>@Model.MaterialHeat.ToString("F4")</td>
+            </tr>
+
+            <tr>
+                <th>Теплота, отданная газом Qг, кВт</th>
+                <td>@Model.GasHeat.ToString("F4")</td>
+            </tr>
+
+            <tr>
+                <th>Абсолютная невязка, кВт</th>
+                <td>@Model.BalanceError.ToString("F6")</td>
+            </tr>
+
+        </table>
+
+        @if (Model.BalanceError < 0.01)
+        {
+            <div class="alert alert-success">
+                Тепловой баланс выполнен с высокой точностью.
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning">
+                Обнаружена невязка теплового баланса.
+                Необходимо проверить исходные данные и расчётную модель.
+            </div>
+        }
+
+    </div>
+
+</div>
+
+<script>
+    const coordinates = @Html.Raw(
+                JsonSerializer.Serialize(
+                        Model.Points.Select(p => p.Y)
+                )
+        );
+
+    const materialTemperatures = @Html.Raw(
+                JsonSerializer.Serialize(
+                        Model.Points.Select(p => p.MaterialTemperature)
+                )
+        );
+
+    const gasTemperatures = @Html.Raw(
+                JsonSerializer.Serialize(
+                        Model.Points.Select(p => p.GasTemperature)
+                )
+        );
+
+    const differences = @Html.Raw(
+                JsonSerializer.Serialize(
+                        Model.Points.Select(p => p.TemperatureDifference)
+                )
+        );
+
+    new Chart(document.getElementById('temperatureChart'), {
+        type: 'line',
+
+        data: {
+            labels: coordinates,
+
+            datasets: [
+                {
+                    label: 'Температура материала t, °C',
+                    data: materialTemperatures,
+                    borderColor: '#2563eb',
+                    backgroundColor: '#2563eb',
+                    tension: 0.25
+                },
+                {
+                    label: 'Температура газа T, °C',
+                    data: gasTemperatures,
+                    borderColor: '#dc6b32',
+                    backgroundColor: '#dc6b32',
+                    tension: 0.25
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+
+            interaction: {
+                intersect: false,
+                mode: 'index'
+            },
+
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Высота слоя y, м'
+                    }
+                },
+
+                y: {
+                    title: {
+                        display: true,
+                        text: 'Температура, °C'
+                    }
+                }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('differenceChart'), {
+        type: 'line',
+
+        data: {
+            labels: coordinates,
+
+            datasets: [
+                {
+                    label: 'Разность температур ΔT, °C',
+                    data: differences,
+                    borderColor: '#16a34a',
+                    backgroundColor: '#16a34a',
+                    tension: 0.25,
+                    fill: false
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Высота слоя y, м'
+                    }
+                },
+
+                y: {
+                    title: {
+                        display: true,
+                        text: 'Разность температур, °C'
+                    }
+                }
+            }
+        }
+    });
+</script>

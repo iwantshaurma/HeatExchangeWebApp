@@ -1,6 +1,4 @@
 <Solution>
-  <Folder Name="/Элементы решения/">
-    <File Path="heat-exchange.db" />
-  </Folder>
+  <Folder Name="/Элементы решения/" />
   <Project Path="HeatExchangeWebApp.csproj" />
 </Solution>

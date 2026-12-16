@@ -1,0 +1,103 @@
+﻿@model HeatExchangeResult
+
+@{
+    ViewData["Title"] = "Результаты расчёта";
+}
+
+<div class="page-heading">
+    <div>
+        <h1>Результаты расчёта</h1>
+        <p class="text-muted">
+            Результаты моделирования теплообмена
+        </p>
+    </div>
+</div>
+
+<partial name="_ResultContent" model="Model" />
+
+<div class="card shadow-sm mb-4">
+
+    <div class="card-header">
+        <h5 class="mb-0">Сохранение варианта</h5>
+    </div>
+
+    <div class="card-body">
+
+        <form asp-action="Save"
+              asp-controller="Home"
+              method="post">
+
+            <div class="mb-3">
+
+                <label class="form-label"
+                       for="name">
+                    Название варианта расчёта
+                </label>
+
+                <input type="text"
+                       class="form-control"
+                       name="name"
+                       id="name"
+                       maxlength="100"
+                       required
+                       placeholder="Например, Базовый вариант" />
+
+            </div>
+
+            <input type="hidden"
+                   name="Input.H0"
+                   value="@Model.Input.H0" />
+
+            <input type="hidden"
+                   name="Input.MaterialTemperature"
+                   value="@Model.Input.MaterialTemperature" />
+
+            <input type="hidden"
+                   name="Input.GasTemperature"
+                   value="@Model.Input.GasTemperature" />
+
+            <input type="hidden"
+                   name="Input.GasVelocity"
+                   value="@Model.Input.GasVelocity" />
+
+            <input type="hidden"
+                   name="Input.GasHeatCapacity"
+                   value="@Model.Input.GasHeatCapacity" />
+
+            <input type="hidden"
+                   name="Input.MaterialFlow"
+                   value="@Model.Input.MaterialFlow" />
+
+            <input type="hidden"
+                   name="Input.MaterialHeatCapacity"
+                   value="@Model.Input.MaterialHeatCapacity" />
+
+            <input type="hidden"
+                   name="Input.AlphaV"
+                   value="@Model.Input.AlphaV" />
+
+            <input type="hidden"
+                   name="Input.Diameter"
+                   value="@Model.Input.Diameter" />
+
+            <button type="submit"
+                    class="btn btn-success">
+                Сохранить вариант
+            </button>
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary">
+                Новый расчёт
+            </a>
+
+        </form>
+
+    </div>
+
+</div>
+
+@section Scripts {
+
+    
+
+}

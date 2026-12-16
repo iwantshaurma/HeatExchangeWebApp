@@ -1,8 +1,216 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model HeatExchangeInput
+
+@{
+    ViewData["Title"] = "Расчёт теплообмена";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="page-heading">
+    <div>
+        <h1>Расчёт теплообмена</h1>
+        <p class="text-muted">
+            Противоточное движение кускового материала и газа
+            в плотном продуваемом слое
+        </p>
+    </div>
 </div>
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-header">
+        <h5 class="mb-0">Исходные данные</h5>
+    </div>
+
+    <div class="card-body">
+
+        <div asp-validation-summary="All"
+             class="text-danger mb-3"></div>
+
+        <form asp-controller="Home"
+              asp-action="Calculate"
+              method="post">
+
+            <div class="section-title">
+                Геометрические параметры
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label asp-for="H0"
+                           class="form-label"></label>
+
+                    <input asp-for="H0"
+                           class="form-control"
+                           type="number"
+                           step="any"
+                           min="0.01" />
+
+                    <span asp-validation-for="H0"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="Diameter"
+                           class="form-label"></label>
+
+                    <input asp-for="Diameter"
+                           class="form-control"
+                           type="number"
+                           step="any"
+                           min="0.001" />
+
+                    <span asp-validation-for="Diameter"
+                          class="text-danger"></span>
+                </div>
+
+            </div>
+
+            <div class="section-title">
+                Температурные параметры
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label asp-for="MaterialTemperature"
+                           class="form-label"></label>
+
+                    <input asp-for="MaterialTemperature"
+                           class="form-control"
+                           type="number"
+                           step="any" />
+
+                    <span asp-validation-for="MaterialTemperature"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="GasTemperature"
+                           class="form-label"></label>
+
+                    <input asp-for="GasTemperature"
+                           class="form-control"
+                           type="number"
+                           step="any" />
+
+                    <span asp-validation-for="GasTemperature"
+                          class="text-danger"></span>
+                </div>
+
+            </div>
+
+            <div class="section-title">
+                Параметры газового потока
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <label asp-for="GasVelocity"
+                           class="form-label"></label>
+
+                    <input asp-for="GasVelocity"
+                           class="form-control"
+                           type="number"
+                           step="any"
+                           min="0.001" />
+
+                    <span asp-validation-for="GasVelocity"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6">
+                    <label asp-for="GasHeatCapacity"
+                           class="form-label"></label>
+
+                    <input asp-for="GasHeatCapacity"
+                           class="form-control"
+                           type="number"
+                           step="any"
+                           min="0.001" />
+
+                    <span asp-validation-for="GasHeatCapacity"
+                          class="text-danger"></span>
+                </div>
+
+            </div>
+
+            <div class="section-title">
+                Параметры материала и теплообмена
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+                    <label asp-for="MaterialFlow"
+                           class="form-label"></label>
+
+                    <input asp-for="MaterialFlow"
+                           class="form-control"
+                           type="number"
+                           step="any"
+                           min="0.001" />
+
+                    <span asp-validation-for="MaterialFlow"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="MaterialHeatCapacity"
+                           class="form-label"></label>
+
+                    <input asp-for="MaterialHeatCapacity"
+                           class="form-control"
+                           type="number"
+                           step="any"
+                           min="0.001" />
+
+                    <span asp-validation-for="MaterialHeatCapacity"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4">
+                    <label asp-for="AlphaV"
+                           class="form-label"></label>
+
+                    <input asp-for="AlphaV"
+                           class="form-control"
+                           type="number"
+                           step="any"
+                           min="0.001" />
+
+                    <span asp-validation-for="AlphaV"
+                          class="text-danger"></span>
+                </div>
+
+            </div>
+
+            <div class="mt-4 d-flex flex-wrap gap-2">
+
+                <button type="submit"
+                        class="btn btn-primary">
+                    Выполнить расчёт
+                </button>
+
+                <a asp-controller="Home"
+                   asp-action="Scenarios"
+                   class="btn btn-outline-secondary">
+                    Сохранённые варианты
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
