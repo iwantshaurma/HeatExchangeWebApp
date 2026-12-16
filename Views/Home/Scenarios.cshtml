@@ -69,12 +69,16 @@
 
                     <tbody>
 
+                        @{
+                            int rowNumber = 0;
+                        }
+
                         @foreach (var scenario in Model)
                         {
+                            rowNumber++;
+
                             <tr>
-
-                                <td>@scenario.Id</td>
-
+                                <td>@rowNumber</td>
                                 <td>@scenario.Name</td>
 
                                 <td>

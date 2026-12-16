@@ -131,7 +131,8 @@ namespace HeatExchangeWebApp.Controllers
         {
             var scenarios = await _db.Scenarios
                 .AsNoTracking()
-                .OrderByDescending(x => x.CreatedAt)
+                .OrderBy(x => x.CreatedAt)
+                .ThenBy(x => x.Id)
                 .ToListAsync();
 
             return View(scenarios);
