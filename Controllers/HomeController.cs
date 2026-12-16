@@ -1,4 +1,5 @@
-
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using System.Text.Json;
 using HeatExchangeWebApp.Data;
 using HeatExchangeWebApp.Models;
@@ -8,21 +9,27 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HeatExchangeWebApp.Controllers
 {
+
+    [Authorize]
     public class HomeController : Controller
     {
         private readonly IHeatExchangeCalculator _calculator;
         private readonly HeatExchangeDbContext _db;
+        private readonly UserManager<IdentityUser> _userManager;
 
         private readonly JsonSerializerOptions _jsonOptions =
             new(JsonSerializerDefaults.Web);
 
         public HomeController(
             IHeatExchangeCalculator calculator,
-            HeatExchangeDbContext db)
+            HeatExchangeDbContext db,
+            UserManager<IdentityUser> userManager)
         {
             _calculator = calculator;
             _db = db;
+            _userManager = userManager;
         }
+
 
         // Главная страница с исходными данными
         [HttpGet]
@@ -59,6 +66,7 @@ namespace HeatExchangeWebApp.Controllers
         }
 
         // Сохранение рассчитанного варианта
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Save(
@@ -84,7 +92,7 @@ namespace HeatExchangeWebApp.Controllers
             if (!ModelState.IsValid)
             {
                 TempData["Error"] =
-                    "Не удалось сохранить вариант. Проверьте данные.";
+                    "Проверьте исходные данные.";
 
                 return RedirectToAction(nameof(Index));
             }
@@ -93,10 +101,17 @@ namespace HeatExchangeWebApp.Controllers
             {
                 var result = _calculator.Calculate(input);
 
+                // Получаем идентификатор текущего пользователя
+                string userId = _userManager.GetUserId(User)!;
+
                 var scenario = new CalculationScenario
                 {
                     Name = name.Trim(),
+
                     CreatedAt = DateTime.Now,
+
+                    // Привязываем расчёт к его владельцу
+                    UserId = userId,
 
                     InputJson = JsonSerializer.Serialize(
                         input, _jsonOptions
@@ -112,25 +127,29 @@ namespace HeatExchangeWebApp.Controllers
                 await _db.SaveChangesAsync();
 
                 TempData["Success"] =
-                    "Вариант расчёта успешно сохранён.";
+                    "Расчёт успешно сохранён в вашей истории.";
 
                 return RedirectToAction(nameof(Scenarios));
             }
             catch (Exception)
             {
                 TempData["Error"] =
-                    "При сохранении расчёта произошла ошибка.";
+                    "Не удалось сохранить расчёт.";
 
                 return RedirectToAction(nameof(Index));
             }
         }
 
+
         // Список сохранённых вариантов
         [HttpGet]
         public async Task<IActionResult> Scenarios()
         {
+            string userId = _userManager.GetUserId(User)!;
+
             var scenarios = await _db.Scenarios
                 .AsNoTracking()
+                .Where(x => x.UserId == userId)
                 .OrderBy(x => x.CreatedAt)
                 .ThenBy(x => x.Id)
                 .ToListAsync();
@@ -138,13 +157,20 @@ namespace HeatExchangeWebApp.Controllers
             return View(scenarios);
         }
 
+
         // Просмотр сохранённого расчёта
+
         [HttpGet]
         public async Task<IActionResult> Details(int id)
         {
+            string userId = _userManager.GetUserId(User)!;
+
+            // Ищем расчёт одновременно по ID и владельцу
             var scenario = await _db.Scenarios
                 .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == id);
+                .FirstOrDefaultAsync(
+                    x => x.Id == id && x.UserId == userId
+                );
 
             if (scenario == null)
             {
@@ -176,13 +202,20 @@ namespace HeatExchangeWebApp.Controllers
             }
         }
 
+
         // Удаление сохранённого варианта
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
+            string userId = _userManager.GetUserId(User)!;
+
+            // Разрешено удалять только собственные расчёты
             var scenario = await _db.Scenarios
-                .FirstOrDefaultAsync(x => x.Id == id);
+                .FirstOrDefaultAsync(
+                    x => x.Id == id && x.UserId == userId
+                );
 
             if (scenario == null)
             {
@@ -194,10 +227,11 @@ namespace HeatExchangeWebApp.Controllers
             await _db.SaveChangesAsync();
 
             TempData["Success"] =
-                "Вариант расчёта удалён.";
+                "Расчёт успешно удалён.";
 
             return RedirectToAction(nameof(Scenarios));
         }
+
 
         // Страница ошибки
         [ResponseCache(

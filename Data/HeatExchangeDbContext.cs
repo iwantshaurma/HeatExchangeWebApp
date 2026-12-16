@@ -1,10 +1,13 @@
 ﻿
 using HeatExchangeWebApp.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace HeatExchangeWebApp.Data
 {
-    public class HeatExchangeDbContext : DbContext
+    public class HeatExchangeDbContext
+        : IdentityDbContext<IdentityUser>
     {
         public HeatExchangeDbContext(
             DbContextOptions<HeatExchangeDbContext> options)
@@ -32,6 +35,12 @@ namespace HeatExchangeWebApp.Data
             modelBuilder.Entity<CalculationScenario>()
                 .Property(x => x.ResultJson)
                 .IsRequired();
+
+            modelBuilder.Entity<CalculationScenario>()
+                .HasOne<IdentityUser>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
     }
 }

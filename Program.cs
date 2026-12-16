@@ -1,6 +1,7 @@
 using System.Globalization;
 using HeatExchangeWebApp.Data;
 using HeatExchangeWebApp.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var ruCulture = new CultureInfo("ru-RU");
@@ -9,7 +10,7 @@ CultureInfo.DefaultThreadCurrentUICulture = ruCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Регистрация MVC + переопределение сообщения привязки модели
+// MVC + русское сообщение для "field is required"
 builder.Services.AddControllersWithViews()
     .AddMvcOptions(options =>
     {
@@ -18,14 +19,29 @@ builder.Services.AddControllersWithViews()
         );
     });
 
-// Подключение базы данных SQLite
+builder.Services.AddRazorPages();
+
 builder.Services.AddDbContext<HeatExchangeDbContext>(options =>
     options.UseSqlite(
         builder.Configuration.GetConnectionString("DefaultConnection")
     )
 );
 
-// Регистрация расчётного сервиса
+builder.Services
+    .AddDefaultIdentity<IdentityUser>(options =>
+    {
+        options.SignIn.RequireConfirmedAccount = false;
+
+        options.Password.RequiredLength = 6;
+        options.Password.RequireDigit = true;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireNonAlphanumeric = false;
+
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<HeatExchangeDbContext>();
+
 builder.Services.AddScoped<
     IHeatExchangeCalculator,
     HeatExchangeCalculator
@@ -33,7 +49,6 @@ builder.Services.AddScoped<
 
 var app = builder.Build();
 
-// Создание базы данных при первом запуске
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider
@@ -42,7 +57,6 @@ using (var scope = app.Services.CreateScope())
     db.Database.EnsureCreated();
 }
 
-// Настройки обработки запросов
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -52,11 +66,15 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}"
 );
+
+app.MapRazorPages();
 
 app.Run();
